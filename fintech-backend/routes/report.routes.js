@@ -11,7 +11,8 @@ router.get('/', protect, async (req, res) => {
     const reports = await Report.find({ user: req.user.id }).sort({ createdAt: -1 });
     res.json({ success: true, count: reports.length, data: reports });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    console.error('Reports error:', error);
+    res.status(500).json({ success: false, message: 'Server Error' });
   }
 });
 
@@ -30,7 +31,8 @@ router.post('/', protect, async (req, res) => {
 
     res.status(201).json({ success: true, data: report });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    console.error('Reports error:', error);
+    res.status(500).json({ success: false, message: 'Server Error' });
   }
 });
 
@@ -120,7 +122,8 @@ router.post('/research', protect, async (req, res) => {
 
     res.json({ success: true, data: mockProfile });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    console.error('Reports error:', error);
+    res.status(500).json({ success: false, message: 'Server Error' });
   }
 });
 

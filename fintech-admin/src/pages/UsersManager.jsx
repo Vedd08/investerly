@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
+import api from '../utils/api';
 import { Edit2, Trash2, X, Users, Eye } from 'lucide-react';
 
-const API_URL = `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api'}/users`;
+const API_URL = '/users';
 
 const UsersManager = () => {
   const [users, setUsers] = useState([]);
@@ -24,7 +24,7 @@ const UsersManager = () => {
 
   const fetchUsers = async () => {
     try {
-      const response = await axios.get(API_URL);
+      const response = await api.get(API_URL);
       setUsers(response.data.data);
     } catch (error) {
       console.error('Error fetching users:', error);
@@ -67,20 +67,20 @@ const UsersManager = () => {
     e.preventDefault();
     try {
       if (editingId) {
-        await axios.put(`${API_URL}/${editingId}`, formData);
+        await api.put(`${API_URL}/${editingId}`, formData);
         fetchUsers();
         closeModal();
       }
     } catch (error) {
       console.error('Error saving user:', error);
-      alert('Failed to save user');
+      alert(error.response?.data?.message || 'Failed to save user');
     }
   };
 
   const handleDelete = async (id) => {
     if (window.confirm('Are you sure you want to delete this user?')) {
       try {
-        await axios.delete(`${API_URL}/${id}`);
+        await api.delete(`${API_URL}/${id}`);
         fetchUsers();
       } catch (error) {
         console.error('Error deleting user:', error);

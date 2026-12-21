@@ -1,7 +1,7 @@
 const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
-const rateLimit = require("express-rate-limit");
+const cookieParser = require("cookie-parser");
 const morgan = require("morgan");
 require("dotenv").config();
 const { createProxyMiddleware } = require('http-proxy-middleware');
@@ -12,7 +12,7 @@ const legacyAgent = new https.Agent({
   servername: 'investerly.in'
 });
 const connectDB = require("./config/db");
-const sendEmail = require("./utils/sendEmail");
+const { apiLimiter } = require("./middleware/rateLimiters");
 const contactRoutes = require("./routes/contact.routes");
 const partnerRoutes = require("./routes/partner.routes");
 const authRoutes = require("./routes/auth.routes");
@@ -20,10 +20,16 @@ const reportRoutes = require("./routes/report.routes");
 const testimonialRoutes = require("./routes/testimonial.routes");
 const userRoutes = require("./routes/user.routes");
 
+if (!process.env.JWT_SECRET) {
+  console.error("FATAL ERROR: JWT_SECRET is not defined.");
+  process.exit(1);
+}
+
 const app = express();
 
-// Trust proxy for Render deployment (required for express-rate-limit)
-app.set('trust proxy', 1);
+// Number of proxies in front of the app (required for express-rate-limit to
+// see the visitor's IP rather than a proxy's)
+app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS) || 1);
 
 // Connect to database
 connectDB();
@@ -48,7 +54,8 @@ const allowedOrigins = [
   'https://investerly.vercel.app', // Explicit production URL
   'https://investerly.in', // Custom domain
   'https://www.investerly.in', // Custom domain with www
-  process.env.FRONTEND_URL // Additional dynamic production URL
+  process.env.FRONTEND_URL, // Additional dynamic production URL
+  process.env.ADMIN_URL // Admin panel URL, if deployed
 ].filter(Boolean);
 
 app.use(cors({
@@ -56,24 +63,24 @@ app.use(cors({
     if (!origin || allowedOrigins.includes(origin)) {
       callback(null, true);
     } else {
-      callback(new Error('Not allowed by CORS'));
+      callback(Object.assign(new Error('Not allowed by CORS'), { status: 403 }));
     }
   },
   credentials: true
 }));
 
 // Rate Limiting
-const apiLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 1000, // Limit each IP to 1000 requests per window
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { success: false, message: 'Too many requests, please try again later.' }
-});
-
 app.use('/api', apiLimiter);
 
+// API responses are per-user: never store them in shared caches
+app.use('/api', (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
+
 // General Middleware
+app.use('/api', cookieParser());
+app.use(['/api/auth', '/api/contact', '/api/partner'], express.json({ limit: '50kb' }));
 app.use(express.json({ limit: '10mb' }));
 
 // Health check
@@ -162,11 +169,12 @@ app.use((req, res, next) => {
 
 // Global Error Handling Middleware
 app.use((err, req, res, next) => {
-  const statusCode = res.statusCode === 200 ? 500 : res.statusCode;
+  const statusCode = err.status || (res.statusCode === 200 ? 500 : res.statusCode);
+  if (statusCode >= 500) console.error(err);
   res.status(statusCode).json({
     success: false,
-    message: err.message,
-    stack: process.env.NODE_ENV === 'production' ? null : err.stack,
+    message: statusCode >= 500 ? 'Server Error' : err.message,
+    stack: process.env.NODE_ENV === 'development' ? err.stack : null,
   });
 });
 

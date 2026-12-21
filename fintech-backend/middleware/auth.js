@@ -1,37 +1,44 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const { SESSION_COOKIE } = require('../utils/session');
 
-const protect = async (req, res, next) => {
-  let token;
+// Resolves the logged-in user from the HttpOnly session cookie, or null.
+const getSessionUser = async (req) => {
+  const token = req.cookies?.[SESSION_COOKIE];
+  if (!token) return null;
 
-  if (
-    req.headers.authorization &&
-    req.headers.authorization.startsWith('Bearer')
-  ) {
-    try {
-      // Get token from header
-      token = req.headers.authorization.split(' ')[1];
-
-      // Verify token
-      const decoded = jwt.verify(token, process.env.JWT_SECRET || 'investerly_secret_key_123');
-
-      // Get user from the token
-      req.user = await User.findById(decoded.id).select('-password');
-
-      if (!req.user) {
-        return res.status(401).json({ success: false, message: 'Not authorized, user no longer exists' });
-      }
-
-      next();
-    } catch (error) {
-      console.error(error);
-      res.status(401).json({ success: false, message: 'Not authorized, token failed' });
-    }
+  let decoded;
+  try {
+    decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
+  } catch {
+    return null; // expired, tampered with, or signed with another secret
   }
 
-  if (!token) {
-    res.status(401).json({ success: false, message: 'Not authorized, no token' });
-  }
+  // The role is always read from the database, never from the token, so a
+  // demoted or deleted user loses access immediately.
+  return User.findById(decoded.id).select('-password');
 };
 
-module.exports = { protect };
+const protect = async (req, res, next) => {
+  req.user = await getSessionUser(req);
+  if (!req.user) {
+    return res.status(401).json({ success: false, message: 'Not authorized, please log in' });
+  }
+  next();
+};
+
+// Use after `protect`
+const authorize = (...roles) => (req, res, next) => {
+  if (!roles.includes(req.user.role)) {
+    return res.status(403).json({ success: false, message: 'You do not have permission to do this' });
+  }
+  next();
+};
+
+// For public routes that show more to some roles. Never rejects.
+const optionalAuth = async (req, res, next) => {
+  req.user = await getSessionUser(req);
+  next();
+};
+
+module.exports = { protect, authorize, optionalAuth };

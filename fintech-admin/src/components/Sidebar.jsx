@@ -4,7 +4,7 @@ import { MessageSquare, LogOut, Users } from 'lucide-react';
 import logo1 from '../assets/logo1.svg';
 import logo2 from '../assets/logo2.svg';
 
-const Sidebar = () => {
+const Sidebar = ({ onLogout }) => {
   return (
     <aside className="sidebar">
       <div className="sidebar-header" style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '2rem', padding: '0 0.5rem', height: '60px' }}>
@@ -24,7 +24,7 @@ const Sidebar = () => {
       </nav>
 
       <div style={{ marginTop: 'auto' }}>
-        <button className="nav-link" style={{ width: '100%', textAlign: 'left', color: 'var(--danger)' }}>
+        <button className="nav-link" onClick={onLogout} style={{ width: '100%', textAlign: 'left', color: 'var(--danger)' }}>
           <LogOut size={20} />
           Logout
         </button>

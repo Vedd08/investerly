@@ -9,24 +9,21 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Check if user is logged in
+    // Ask the backend whether the session cookie is valid
     const checkLoggedIn = async () => {
-      const token = localStorage.getItem('investerly_token');
-      if (token) {
-        try {
-          const res = await api.get('/auth/me');
-          const data = res.data;
-          if (data.success) {
-            setUser(data);
-          } else {
-            localStorage.removeItem('investerly_token');
-          }
-        } catch (error) {
-          console.error('Error fetching user', error);
-          localStorage.removeItem('investerly_token');
+      try {
+        const res = await api.get('/auth/me');
+        if (res.data.success) {
+          setUser(res.data);
         }
+      } catch (error) {
+        // 401 simply means "not logged in"
+        if (error.response?.status !== 401) {
+          console.error('Error fetching user', error.message);
+        }
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     };
 
     checkLoggedIn();
@@ -36,9 +33,8 @@ export const AuthProvider = ({ children }) => {
     try {
       const res = await api.post('/auth/login', { email, password });
       const data = res.data;
-      
+
       if (data.success) {
-        localStorage.setItem('investerly_token', data.token);
         setUser(data);
         return { success: true };
       } else {
@@ -56,9 +52,8 @@ export const AuthProvider = ({ children }) => {
     try {
       const res = await api.post('/auth/register', { name, email, contactNumber, password });
       const data = res.data;
-      
+
       if (data.success) {
-        localStorage.setItem('investerly_token', data.token);
         setUser(data);
         return { success: true };
       } else {
@@ -72,14 +67,24 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const logout = () => {
-    localStorage.removeItem('investerly_token');
+  const logout = async () => {
+    const previousUser = user;
     setUser(null);
+    try {
+      // Only the backend can clear the HttpOnly cookie
+      await api.post('/auth/logout');
+    } catch (error) {
+      // The session is still active, so do not pretend otherwise
+      console.error('Logout failed', error.message);
+      setUser(previousUser);
+    }
   };
 
+  // Children render straight away so public pages never wait for the backend;
+  // protected pages check `loading` themselves.
   return (
     <AuthContext.Provider value={{ user, loading, login, register, logout }}>
-      {!loading && children}
+      {children}
     </AuthContext.Provider>
   );
 };

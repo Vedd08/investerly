@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
+import api from '../utils/api';
 import { Plus, Edit2, Trash2, X, Video, Image as ImageIcon, FileText } from 'lucide-react';
 
-const API_URL = `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api'}/testimonials`;
+const API_URL = '/testimonials';
 
 const TestimonialsManager = () => {
   const [testimonials, setTestimonials] = useState([]);
@@ -24,7 +24,7 @@ const TestimonialsManager = () => {
 
   const fetchTestimonials = async () => {
     try {
-      const response = await axios.get(API_URL);
+      const response = await api.get(API_URL);
       setTestimonials(response.data.data);
     } catch (error) {
       console.error('Error fetching testimonials:', error);
@@ -64,22 +64,22 @@ const TestimonialsManager = () => {
     e.preventDefault();
     try {
       if (editingId) {
-        await axios.put(`${API_URL}/${editingId}`, formData);
+        await api.put(`${API_URL}/${editingId}`, formData);
       } else {
-        await axios.post(API_URL, formData);
+        await api.post(API_URL, formData);
       }
       fetchTestimonials();
       closeModal();
     } catch (error) {
       console.error('Error saving testimonial:', error);
-      alert('Failed to save testimonial');
+      alert(error.response?.data?.message || 'Failed to save testimonial');
     }
   };
 
   const handleDelete = async (id) => {
     if (window.confirm('Are you sure you want to delete this testimonial?')) {
       try {
-        await axios.delete(`${API_URL}/${id}`);
+        await api.delete(`${API_URL}/${id}`);
         fetchTestimonials();
       } catch (error) {
         console.error('Error deleting testimonial:', error);

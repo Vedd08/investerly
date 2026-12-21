@@ -1,24 +1,17 @@
 import axios from 'axios';
 
+// Remove session tokens saved by earlier versions of the site. The session now
+// lives in an HttpOnly cookie that JavaScript cannot read.
+localStorage.removeItem('investerly_token');
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api',
+  // Same-origin by default: Vercel (and the Vite dev server) forward /api to
+  // the backend, which keeps the session cookie first-party.
+  baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
   },
 });
-
-// Add a request interceptor to automatically attach the token
-api.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem('investerly_token');
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-    return config;
-  },
-  (error) => {
-    return Promise.reject(error);
-  }
-);
 
 export default api;
