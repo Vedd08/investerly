@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import api from "../utils/api";
+import { useTurnstile } from "../utils/useTurnstile";
 import "../styles/contact.css";
 import Footer from "../components/Footer";
 
@@ -26,6 +27,7 @@ const Contact = () => {
   const sectionRef = useRef(null);
   const formRef = useRef(null);
   const inputRefs = useRef([]);
+  const { turnstileRef, getToken, resetTurnstile } = useTurnstile();
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -36,7 +38,8 @@ const Contact = () => {
     setStatus({ loading: true, success: null, error: null });
 
     try {
-      await api.post("/contact", form);
+      const turnstileToken = await getToken();
+      await api.post("/contact", { ...form, turnstileToken });
 
       setStatus({ loading: false, success: "Message sent successfully!", error: null });
       setForm({ name: "", email: "", message: "" });
@@ -47,12 +50,14 @@ const Contact = () => {
         { y: 0, opacity: 1, duration: 0.6, ease: "power2.out" }
       );
 
-    } catch {
+    } catch (err) {
       setStatus({
         loading: false,
         success: null,
-        error: "Something went wrong. Please try again."
+        error: err.response?.data?.message || "Something went wrong. Please try again."
       });
+    } finally {
+      resetTurnstile();
     }
   };
 
@@ -144,7 +149,7 @@ const Contact = () => {
               </div>
               <div className="detail-content">
                 <span className="detail-label">Email</span>
-                <a href="mailto:sonawanevedant42@gmail.com" className="detail-value">
+                <a href="mailto:admin@investerly.in" className="detail-value">
                   admin@investerly.in
                 </a>
               </div>
@@ -160,7 +165,7 @@ const Contact = () => {
               </div>
               <div className="detail-content">
                 <span className="detail-label">Phone</span>
-                <a href="tel:+91XXXXXXXXXX" className="detail-value">
+                <a href="tel:+917778882822" className="detail-value">
 
                   +91 7778882822
                 </a>
@@ -213,6 +218,7 @@ const Contact = () => {
               onBlur={() => handleInputBlur(0)}
               ref={el => inputRefs.current[0] = el}
               required
+              maxLength={100}
               className="form-input"
             // placeholder="John Doe"
             />
@@ -250,10 +256,13 @@ const Contact = () => {
               onBlur={() => handleInputBlur(2)}
               ref={el => inputRefs.current[2] = el}
               required
+              minLength={10}
+              maxLength={2000}
               className="form-textarea"
               rows="5"
               placeholder="Tell us about your financial goals..."
             />
+            <div ref={turnstileRef} />
           </div>
 
           <button
@@ -290,7 +299,7 @@ const Contact = () => {
           )}
 
           <p className="form-disclaimer">
-            By submitting, you agree to our <a href="/privacy">Privacy Policy</a>
+            By submitting, you agree to our <a href="/privacy-policy">Privacy Policy</a>
           </p>
         </form>
 

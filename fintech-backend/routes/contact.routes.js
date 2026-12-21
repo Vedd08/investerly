@@ -1,26 +1,47 @@
 const express = require("express");
-const { body, validationResult } = require("express-validator");
+const { body } = require("express-validator");
 const sendEmail = require("../utils/sendEmail");
+const { escapeHtml, toSingleLine } = require("../utils/sanitize");
+const validate = require("../middleware/validate");
+const verifyTurnstile = require("../middleware/turnstile");
+const { createFormLimiter } = require("../middleware/rateLimiters");
 
 const router = express.Router();
 
 router.post(
   "/",
   [
-    body("name").trim().notEmpty().withMessage("Name is required"),
-    body("email").isEmail().withMessage("Valid email is required"),
+    body("name")
+      .isString()
+      .customSanitizer(toSingleLine)
+      .notEmpty()
+      .withMessage("Name is required")
+      .isLength({ max: 100 })
+      .withMessage("Name is too long"),
+    body("email")
+      .isString()
+      // These characters can confuse mail address parsing
+      .isEmail({ blacklisted_chars: '"<>(),;:' })
+      .withMessage("Valid email is required"),
     body("message")
+      .isString()
       .trim()
       .isLength({ min: 10 })
-      .withMessage("Message must be at least 10 characters"),
+      .withMessage("Message must be at least 10 characters")
+      .isLength({ max: 2000 })
+      .withMessage("Message must be at most 2000 characters"),
   ],
+  validate,
+  createFormLimiter(),
+  verifyTurnstile,
   async (req, res) => {
-    const errors = validationResult(req);
-    if (!errors.isEmpty()) {
-      return res.status(400).json({ success: false, errors: errors.array() });
-    }
-
     const { name, email, message } = req.body;
+    // Escaped copies for the HTML emails below
+    const safe = {
+      name: escapeHtml(name),
+      email: escapeHtml(email),
+      message: escapeHtml(message || ""),
+    };
 
     try {
       // Send email to Investerly team
@@ -41,22 +62,22 @@ router.post(
               <table cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;">
                 <tr>
                   <td style="padding:12px 16px;background:#f1f5f1;border-radius:8px 8px 0 0;font-size:13px;color:#6b7280;font-weight:600;width:140px;">NAME</td>
-                  <td style="padding:12px 16px;background:#f1f5f1;border-radius:8px 8px 0 0;font-size:15px;color:#1a2e1a;font-weight:500;">${name}</td>
+                  <td style="padding:12px 16px;background:#f1f5f1;border-radius:8px 8px 0 0;font-size:15px;color:#1a2e1a;font-weight:500;">${safe.name}</td>
                 </tr>
                 <tr>
                   <td style="padding:12px 16px;border-top:1px solid #e5e7eb;font-size:13px;color:#6b7280;font-weight:600;">EMAIL</td>
-                  <td style="padding:12px 16px;border-top:1px solid #e5e7eb;font-size:15px;"><a href="mailto:${email}" style="color:#2f6b35;text-decoration:none;">${email}</a></td>
+                  <td style="padding:12px 16px;border-top:1px solid #e5e7eb;font-size:15px;"><a href="mailto:${safe.email}" style="color:#2f6b35;text-decoration:none;">${safe.email}</a></td>
                 </tr>
                 <tr>
                   <td colspan="2" style="padding:20px 16px 8px;border-top:1px solid #e5e7eb;font-size:13px;color:#6b7280;font-weight:600;">MESSAGE</td>
                 </tr>
                 <tr>
-                  <td colspan="2" style="padding:0 16px 16px;font-size:15px;color:#374151;line-height:1.7;">${message}</td>
+                  <td colspan="2" style="padding:0 16px 16px;font-size:15px;color:#374151;line-height:1.7;">${safe.message}</td>
                 </tr>
               </table>
               <div style="margin-top:28px;padding:16px;background:#f0fdf4;border-left:4px solid #2f6b35;border-radius:0 8px 8px 0;">
                 <p style="margin:0;font-size:13px;color:#166534;">
-                  Reply directly to this email to respond to <strong>${name}</strong> at <strong>${email}</strong>
+                  Reply directly to this email to respond to <strong>${safe.name}</strong> at <strong>${safe.email}</strong>
                 </p>
               </div>
             </div>
@@ -80,14 +101,14 @@ router.post(
               <p style="color:rgba(255,255,255,0.7);margin:6px 0 0;font-size:13px;">Your message has been received</p>
             </div>
             <div style="padding:36px 40px;background:#ffffff;">
-              <p style="color:#1a2e1a;font-size:16px;margin:0 0 16px;">Hi <strong>${name}</strong>,</p>
+              <p style="color:#1a2e1a;font-size:16px;margin:0 0 16px;">Hi <strong>${safe.name}</strong>,</p>
               <p style="color:#374151;font-size:15px;line-height:1.7;margin:0 0 20px;">
                 Thank you for reaching out to Investerly. We've received your message and our team will
                 get back to you within <strong>24 hours</strong>.
               </p>
               <div style="background:#f1f5f1;border-radius:8px;padding:20px 24px;margin-bottom:24px;">
                 <p style="margin:0 0 8px;font-size:13px;color:#6b7280;font-weight:600;">YOUR MESSAGE</p>
-                <p style="margin:0;font-size:14px;color:#374151;line-height:1.7;">${message}</p>
+                <p style="margin:0;font-size:14px;color:#374151;line-height:1.7;">${safe.message}</p>
               </div>
               <p style="color:#374151;font-size:14px;line-height:1.7;margin:0;">
                 If you have any urgent queries, please reach us at

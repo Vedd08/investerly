@@ -1,32 +1,40 @@
 const express = require('express');
-const { body, validationResult } = require('express-validator');
+const { body } = require('express-validator');
 const router = express.Router();
-const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const { protect } = require('../middleware/auth');
+const validate = require('../middleware/validate');
+const {
+  registerLimiter,
+  loginLimiter,
+  redvisionLoginLimiter,
+  otpSendLimiter,
+  otpVerifyLimiter,
+} = require('../middleware/rateLimiters');
+const { startSession, endSession } = require('../utils/session');
+const { relayToRedvision, SITE_DOMAIN } = require('../utils/redvision');
 
-// Generate JWT Token
-const generateToken = (id) => {
-  if (!process.env.JWT_SECRET) {
-    throw new Error("FATAL ERROR: JWT_SECRET is not defined.");
-  }
-  return jwt.sign({ id }, process.env.JWT_SECRET, {
-    expiresIn: '30d',
-  });
-};
+const REDVISION_ROLES = ['CLIENT', 'EMPLOYEE', 'ADMIN', 'ADVISOR', 'BRANCH', 'RM'];
 
-router.post('/register', [
-  body('name').trim().notEmpty().withMessage('Name is required'),
-  body('email').isEmail().withMessage('Valid email is required'),
-  body('contactNumber').trim().notEmpty().withMessage('Contact number is required'),
-  body('password').isLength({ min: 6 }).withMessage('Password must be at least 6 characters')
-], async (req, res) => {
-  const errors = validationResult(req);
-  if (!errors.isEmpty()) {
-    return res.status(400).json({ success: false, message: errors.array()[0].msg, errors: errors.array() });
-  }
-  
+const publicUser = (user) => ({
+  success: true,
+  _id: user._id,
+  name: user.name,
+  email: user.email,
+  role: user.role,
+});
+
+router.post('/register', registerLimiter, [
+  body('name').isString().trim().notEmpty().withMessage('Name is required')
+    .isLength({ max: 100 }).withMessage('Name is too long'),
+  body('email').isString().isEmail().withMessage('Valid email is required'),
+  body('contactNumber').isString().trim().notEmpty().withMessage('Contact number is required')
+    .isLength({ max: 20 }).withMessage('Contact number is too long'),
+  body('password').isString().isLength({ min: 6 }).withMessage('Password must be at least 6 characters')
+    .isLength({ max: 200 }).withMessage('Password is too long')
+], validate, async (req, res) => {
   try {
+    // `role` is deliberately never taken from the request
     const { name, email, contactNumber, password } = req.body;
 
     const userExists = await User.findOne({ email });
@@ -34,194 +42,81 @@ router.post('/register', [
       return res.status(400).json({ success: false, message: 'User already exists' });
     }
 
-    const user = await User.create({
-      name,
-      email,
-      contactNumber,
-      password,
-    });
+    const user = await User.create({ name, email, contactNumber, password });
 
-    if (user) {
-      res.status(201).json({
-        success: true,
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        token: generateToken(user._id),
-      });
-    } else {
-      res.status(400).json({ success: false, message: 'Invalid user data' });
-    }
+    startSession(res, user);
+    res.status(201).json(publicUser(user));
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    console.error('Register error:', error);
+    res.status(500).json({ success: false, message: 'Registration failed' });
   }
 });
 
-router.post('/login', [
-  body('email').isEmail().withMessage('Valid email is required'),
-  body('password').exists().withMessage('Password is required')
-], async (req, res) => {
-  const errors = validationResult(req);
-  if (!errors.isEmpty()) {
-    return res.status(400).json({ success: false, message: errors.array()[0].msg, errors: errors.array() });
-  }
-
+router.post('/login', loginLimiter, [
+  body('email').isString().isEmail().withMessage('Valid email is required'),
+  body('password').isString().notEmpty().withMessage('Password is required')
+], validate, async (req, res) => {
   try {
     const { email, password } = req.body;
 
     const user = await User.findOne({ email }).select('+password');
 
     if (user && (await user.matchPassword(password))) {
-      res.json({
-        success: true,
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        token: generateToken(user._id),
-      });
+      startSession(res, user);
+      res.json(publicUser(user));
     } else {
       res.status(401).json({ success: false, message: 'Invalid email or password' });
     }
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    console.error('Login error:', error);
+    res.status(500).json({ success: false, message: 'Login failed' });
   }
 });
 
-router.get('/me', protect, async (req, res) => {
-  res.json({
-    success: true,
-    _id: req.user.id,
-    name: req.user.name,
-    email: req.user.email,
+router.post('/logout', (req, res) => {
+  endSession(res);
+  res.json({ success: true });
+});
+
+router.get('/me', protect, (req, res) => {
+  res.json(publicUser(req.user));
+});
+
+const validUsername = body('username').isString().trim().notEmpty().withMessage('Username is required')
+  .isLength({ max: 200 }).withMessage('Username is too long');
+
+router.post('/redvision-login', redvisionLoginLimiter, [
+  validUsername,
+  body('password').isString().notEmpty().withMessage('Password is required')
+    .isLength({ max: 200 }).withMessage('Password is too long'),
+  body('loginFor').isIn(REDVISION_ROLES).withMessage('Invalid role')
+], validate, (req, res) => {
+  const { username, password, loginFor } = req.body;
+  return relayToRedvision(res, 'ifa-login', {
+    username,
+    password,
+    loginFor,
+    callbackUrl: `https://${SITE_DOMAIN}`,
+    siteUrl: 'https://wealthelite.in/',
   });
 });
 
-router.post('/redvision-login', async (req, res) => {
-  try {
-    const { username, password, loginFor } = req.body;
-    const siteDomain = "investerly.in";
-    
-    const apiKey = process.env.REDVISION_API_KEY;
-    if (!apiKey) {
-      throw new Error("REDVISION_API_KEY is not defined in environment variables");
-    }
-    
-    const response = await fetch("https://redvisionassets.com/api/external-apis/login/ifa-login", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        username,
-        password,
-        loginFor,
-        domain: siteDomain,
-        callbackUrl: `https://${siteDomain}`, 
-        siteUrl: "https://wealthelite.in/",
-        apiKey
-      })
-    });
-    
-    let data;
-    try {
-      data = await response.json();
-      console.log(data);
-    } catch (parseError) {
-      
-      return res.status(response.status).send(await response.text());
-    }
-    
-    if (response.ok) {
-      res.status(200).json(data);
-    } else {
-      res.status(response.status).json(data);
-    }
-  } catch (error) {
-    console.error("Redvision login error:", error);
-    res.status(500).json({ success: false, message: error.message });
-  }
+router.post('/redvision-forgot-password-send', otpSendLimiter, [
+  validUsername,
+  body('type').isIn(REDVISION_ROLES).withMessage('Invalid role')
+], validate, (req, res) => {
+  const { username, type } = req.body;
+  return relayToRedvision(res, 'forget-password', { username, type });
 });
 
-router.post('/redvision-forgot-password-send', async (req, res) => {
-  try {
-    const { username, type } = req.body;
-    const siteDomain = "investerly.in";
-    
-    const apiKey = process.env.REDVISION_API_KEY;
-    if (!apiKey) {
-      throw new Error("REDVISION_API_KEY is not defined in environment variables");
-    }
-
-    const response = await fetch("https://redvisionassets.com/api/external-apis/login/forget-password", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        username,
-        type, 
-        domain: siteDomain,
-        apiKey
-      })
-    });
-    
-    let data;
-    try {
-      data = await response.json();
-    } catch (parseError) {
-      return res.status(response.status).send(await response.text());
-    }
-    
-    if (response.ok) {
-      res.status(200).json(data);
-    } else {
-      res.status(response.status).json(data);
-    }
-  } catch (error) {
-    console.error("Redvision send OTP error:", error);
-    res.status(500).json({ success: false, message: error.message });
-  }
-});
-
-router.post('/redvision-forgot-password-submit', async (req, res) => {
-  try {
-    const { OtpMobileNo, mobileOtp } = req.body;
-    const siteDomain = "investerly.in";
-    
-    const apiKey = process.env.REDVISION_API_KEY;
-    if (!apiKey) {
-      throw new Error("REDVISION_API_KEY is not defined in environment variables");
-    }
-
-    const response = await fetch("https://redvisionassets.com/api/external-apis/login/submit-forget-password", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        OtpMobileNo,
-        mobileOtp,
-        domain: siteDomain,
-        apiKey
-      })
-    });
-    
-    let data;
-    try {
-      data = await response.json();
-    } catch (parseError) {
-      return res.status(response.status).send(await response.text());
-    }
-    
-    if (response.ok) {
-      res.status(200).json(data);
-    } else {
-      res.status(response.status).json(data);
-    }
-  } catch (error) {
-    console.error("Redvision submit OTP error:", error);
-    res.status(500).json({ success: false, message: error.message });
-  }
+router.post('/redvision-forgot-password-submit', otpVerifyLimiter, [
+  body('OtpMobileNo').isString().notEmpty().withMessage('Please request a new OTP')
+    .isLength({ max: 1000 }).withMessage('Please request a new OTP'),
+  body('mobileOtp').isString().trim().notEmpty().withMessage('OTP is required')
+    .isLength({ max: 20 }).withMessage('Invalid OTP')
+], validate, (req, res) => {
+  const { OtpMobileNo, mobileOtp } = req.body;
+  return relayToRedvision(res, 'submit-forget-password', { OtpMobileNo, mobileOtp });
 });
 
 module.exports = router;

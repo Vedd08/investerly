@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lottie from "lottie-react";
-import axios from "axios";
+import api from "../utils/api";
 import { 
   TrendingUp, Wallet, Gem, Shield, HeartPulse, Car, 
   Target, BarChart3, Lock, Handshake, Award, Star, ArrowRight, ExternalLink
@@ -57,7 +57,7 @@ const Home = () => {
   useEffect(() => {
     const fetchTestimonials = async () => {
       try {
-        const response = await axios.get(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api'}/testimonials`);
+        const response = await api.get("/testimonials");
         if (response.data.success) {
           const activeTestimonials = response.data.data.filter(t => t.status === 'active');
           setTestimonials(activeTestimonials);

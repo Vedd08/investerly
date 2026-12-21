@@ -1,11 +1,25 @@
 import React, { useState, useContext } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
+import api from '../utils/api';
 import { AlertCircle, Loader2, UserCircle, Briefcase, ArrowLeft, Eye, EyeOff } from 'lucide-react';
 
 import logo1 from '../assets/investerly_logo1-removebg-preview (1).svg';
 import logo2 from '../assets/investerly_logo3-removebg-preview.svg';
 import '../styles/login.css';
+
+// Portal calls go through our backend, which holds the RedVision API key.
+// Error statuses are turned into the same shape as RedVision's own errors.
+const postRedvision = async (path, payload) => {
+  const { status, data } = await api.post(path, payload, { validateStatus: () => true });
+  if (status < 400) return data;
+  return {
+    ...data,
+    status: false,
+    msgType: 'error',
+    msg: data?.msg || data?.errorMsg || data?.message
+  };
+};
 
 const Login = () => {
   const [email, setEmail] = useState('');
@@ -63,22 +77,11 @@ const Login = () => {
 
     setIsSubmitting(true);
     try {
-      const siteDomain = "investerly.in";
-      const response = await fetch('https://redvisionassets.com/api/external-apis/login/ifa-login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          username: rvUsername,
-          password: rvPassword,
-          loginFor: rvRole,
-          domain: siteDomain,
-          callbackUrl: `https://${siteDomain}`,
-          siteUrl: "https://wealthelite.in/",
-          apiKey: "57268b861824987625fcdf55ff23abb6"
-        })
+      const data = await postRedvision('/auth/redvision-login', {
+        username: rvUsername,
+        password: rvPassword,
+        loginFor: rvRole
       });
-      
-      const data = await response.json();
       setIsSubmitting(false);
       
       // If the API explicitly returns a false status inside a 200 OK response
@@ -90,8 +93,7 @@ const Login = () => {
       if (data && (data.redirectUrl || data.url || data.callbackUrl)) {
          window.location.href = data.redirectUrl || data.url || data.callbackUrl;
       } else {
-         setError('Login successful, but redirect URL not found in response. Check console.');
-         console.log('Redvision Response:', data);
+         setError('Login successful, but redirect URL not found in response.');
       }
     } catch (err) {
       setIsSubmitting(false);
@@ -109,19 +111,10 @@ const Login = () => {
     
     setIsSubmitting(true);
     try {
-      const siteDomain = "investerly.in";
-      const response = await fetch('https://redvisionassets.com/api/external-apis/login/forget-password', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          username: forgotUsername,
-          type: forgotRole,
-          domain: siteDomain,
-          apiKey: "57268b861824987625fcdf55ff23abb6"
-        })
+      const data = await postRedvision('/auth/redvision-forgot-password-send', {
+        username: forgotUsername,
+        type: forgotRole
       });
-      
-      const data = await response.json();
       setIsSubmitting(false);
       
       if (data && data.msgType === 'error') {
@@ -153,19 +146,10 @@ const Login = () => {
     
     setIsSubmitting(true);
     try {
-      const siteDomain = "investerly.in";
-      const response = await fetch('https://redvisionassets.com/api/external-apis/login/submit-forget-password', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          OtpMobileNo: encryptedMobile,
-          mobileOtp: forgotOtp,
-          domain: siteDomain,
-          apiKey: "57268b861824987625fcdf55ff23abb6"
-        })
+      const data = await postRedvision('/auth/redvision-forgot-password-submit', {
+        OtpMobileNo: encryptedMobile,
+        mobileOtp: forgotOtp
       });
-      
-      const data = await response.json();
       setIsSubmitting(false);
       
       if (data && (data.status === false || data.msgType === 'error')) {

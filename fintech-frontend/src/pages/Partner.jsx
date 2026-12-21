@@ -3,6 +3,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lottie from "lottie-react";
 import api from "../utils/api";
+import { useTurnstile } from "../utils/useTurnstile";
 import partnerAnim from "../assets/lotties/partner.json";
 import "../styles/partner.css";
 import Footer from "../components/Footer";
@@ -30,6 +31,7 @@ const Partner = () => {
   const sectionRef = useRef(null);
   const formRef = useRef(null);
   const inputRefs = useRef([]);
+  const { turnstileRef, getToken, resetTurnstile } = useTurnstile();
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -40,7 +42,8 @@ const Partner = () => {
     setStatus({ loading: true, success: null, error: null });
 
     try {
-      await api.post("/partner", form);
+      const turnstileToken = await getToken();
+      await api.post("/partner", { ...form, turnstileToken });
 
       setStatus({
         loading: false,
@@ -56,12 +59,14 @@ const Partner = () => {
         message: ""
       });
 
-    } catch {
+    } catch (err) {
       setStatus({
         loading: false,
         success: null,
-        error: "Unable to submit right now. Please try again later."
+        error: err.response?.data?.message || "Unable to submit right now. Please try again later."
       });
+    } finally {
+      resetTurnstile();
     }
   };
 
@@ -288,6 +293,7 @@ const Partner = () => {
                 onBlur={() => handleInputBlur(0)}
                 ref={el => inputRefs.current[0] = el}
                 required
+                maxLength={100}
                 className="form-input"
                 placeholder="Enter company name"
               />
@@ -307,6 +313,7 @@ const Partner = () => {
                 onBlur={() => handleInputBlur(1)}
                 ref={el => inputRefs.current[1] = el}
                 required
+                maxLength={100}
                 className="form-input"
                 placeholder="Full name"
               />
@@ -375,6 +382,8 @@ const Partner = () => {
               onFocus={() => handleInputFocus(4)}
               onBlur={() => handleInputBlur(4)}
               ref={el => inputRefs.current[4] = el}
+              minLength={10}
+              maxLength={500}
               className="form-textarea"
               rows="4"
               placeholder="Tell us about your business, current partnerships, or specific requirements..."
@@ -382,6 +391,7 @@ const Partner = () => {
             <div className="textarea-counter">
               <span className="counter-text">{form.message.length}/500</span>
             </div>
+            <div ref={turnstileRef} />
           </div>
 
           <button
@@ -434,7 +444,7 @@ const Partner = () => {
               We typically respond within 24-48 hours
             </p>
             <p className="form-disclaimer">
-              By submitting, you agree to our <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>
+              By submitting, you agree to our <a href="/terms">Terms</a> and <a href="/privacy-policy">Privacy Policy</a>
             </p>
           </div>
         </form>
