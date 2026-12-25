@@ -16,6 +16,7 @@ const {
   otpVerifyLimiter,
 } = require('../middleware/rateLimiters');
 const { startSession, endSession } = require('../utils/session');
+const { waitUntil } = require('@vercel/functions');
 const sendEmail = require('../utils/sendEmail');
 const { escapeHtml } = require('../utils/sanitize');
 const { relayToRedvision, SITE_DOMAIN } = require('../utils/redvision');
@@ -121,7 +122,9 @@ router.post('/forgot-password', forgotPasswordIpLimiter, [
   // Answered before the lookup, so neither the reply nor its timing reveals
   // whether the account exists
   res.json({ success: true, message: 'If an account exists for this email, a reset link has been sent.' });
-  sendResetLink(req.body.email).catch((error) => console.error('Password reset email error:', error.message));
+  // waitUntil keeps a Vercel function alive until the email is out; elsewhere it
+  // does nothing
+  waitUntil(sendResetLink(req.body.email).catch((error) => console.error('Password reset email error:', error.message)));
 });
 
 router.post('/reset-password', resetPasswordLimiter, [

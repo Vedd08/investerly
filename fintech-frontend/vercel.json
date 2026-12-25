@@ -56,7 +56,7 @@
           "value": "portal.investerly.in"
         }
       ],
-      "destination": "https://investerly.onrender.com/:path*"
+      "destination": "https://investerly.onrender.com/legacy-proxy/:path*"
     },
     {
       "source": "/api/:path*",

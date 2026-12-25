@@ -4,7 +4,7 @@ const helmet = require("helmet");
 const cookieParser = require("cookie-parser");
 const morgan = require("morgan");
 require("dotenv").config();
-const connectDB = require("./config/db");
+const { connectDB, requireDB } = require("./config/db");
 const { apiLimiter } = require("./middleware/rateLimiters");
 const { createLegacyProxy } = require("./middleware/legacyProxy");
 const contactRoutes = require("./routes/contact.routes");
@@ -25,8 +25,8 @@ const app = express();
 // see the visitor's IP rather than a proxy's)
 app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS) || 1);
 
-// Connect to database
-connectDB();
+// Connect early; requireDB below retries if this fails
+connectDB().catch((error) => console.error(`Error connecting to MongoDB: ${error.message}`));
 
 // Security Middleware
 app.use(helmet({
@@ -56,7 +56,6 @@ const allowedOrigins = [
   'http://localhost:5174', // Admin dev server
   'http://127.0.0.1:5173',
   'http://127.0.0.1:5174',
-  'https://investerly.vercel.app', // Explicit production URL
   'https://investerly.in', // Custom domain
   'https://www.investerly.in', // Custom domain with www
   process.env.FRONTEND_URL, // Additional dynamic production URL
@@ -90,6 +89,9 @@ app.use(express.json({ limit: '200kb' }));
 
 app.use("/api/contact", contactRoutes);
 app.use("/api/partner", partnerRoutes);
+
+// Everything below uses the database
+app.use("/api", requireDB);
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/reports", reportRoutes);
@@ -113,7 +115,10 @@ app.use((err, req, res, next) => {
   });
 });
 
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`); // Backend started
-});
+// Vercel imports the app and does the listening itself
+if (!process.env.VERCEL) {
+  const PORT = process.env.PORT || 5000;
+  app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+}
+
+module.exports = app;

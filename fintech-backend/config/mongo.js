@@ -5,7 +5,8 @@ const mongoArgs = (env = process.env) => {
   const uri = (env.MONGO_URI || '').trim();
   const user = (env.MONGO_USER || '').trim();
   const pass = (env.MONGO_PASSWORD || '').trim();
-  return user && pass ? [uri, { user, pass }] : [uri];
+  const options = { serverSelectionTimeoutMS: 8000 };
+  return [uri, user && pass ? { ...options, user, pass } : options];
 };
 
 module.exports = { mongoArgs };
