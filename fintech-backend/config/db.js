@@ -1,9 +1,10 @@
 const mongoose = require('mongoose');
+const { mongoArgs } = require('./mongo');
 
 const connectDB = async (retries = 5) => {
   while (retries) {
     try {
-      const conn = await mongoose.connect(process.env.MONGO_URI);
+      const conn = await mongoose.connect(...mongoArgs());
       console.log(`MongoDB Connected: ${conn.connection.host}`);
       break;
     } catch (error) {

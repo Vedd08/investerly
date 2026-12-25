@@ -19,6 +19,10 @@ services:
         value: https://www.investerly.in
       - key: MONGO_URI
         sync: false
+      - key: MONGO_USER
+        sync: false
+      - key: MONGO_PASSWORD
+        sync: false
       - key: ADMIN_URL
         sync: false
       - key: REDVISION_API_KEY
