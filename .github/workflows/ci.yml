@@ -9,19 +9,25 @@ on:
 jobs:
   frontend-check:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [ fintech-frontend, fintech-admin ]
     defaults:
       run:
-        working-directory: ./fintech-frontend
-    
+        working-directory: ./${{ matrix.app }}
+
     steps:
     - uses: actions/checkout@v4
     - name: Use Node.js
       uses: actions/setup-node@v4
       with:
-        node-version: '20.x'
+        node-version: '24.x'
         cache: 'npm'
-        cache-dependency-path: './fintech-frontend/package-lock.json'
+        cache-dependency-path: './${{ matrix.app }}/package-lock.json'
     - run: npm ci
+      env:
+        PUPPETEER_SKIP_DOWNLOAD: 'true'
     - run: npm run lint
     - run: npm run build
 
@@ -30,13 +36,14 @@ jobs:
     defaults:
       run:
         working-directory: ./fintech-backend
-        
+
     steps:
     - uses: actions/checkout@v4
     - name: Use Node.js
       uses: actions/setup-node@v4
       with:
-        node-version: '20.x'
+        node-version: '24.x'
         cache: 'npm'
         cache-dependency-path: './fintech-backend/package-lock.json'
     - run: npm ci
+    - run: npm test

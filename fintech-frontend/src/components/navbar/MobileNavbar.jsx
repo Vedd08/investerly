@@ -351,10 +351,6 @@ const MobileNavbar = ({ scrolled }) => {
                 <div className="link-icon" style={{ background: 'rgba(47, 179, 74, 0.1)' }}><Search size={20} color="var(--color-accent)"/></div>
                 <span className="link-text" style={{ color: 'var(--color-accent)' }}>Proposal Generator</span>
               </Link>
-              <NavLink to="/profile" className="mobile-nav-link" onClick={handleLinkClick}>
-                <span className="link-icon"><User size={18} /></span>
-                <span className="link-text">My Profile</span>
-              </NavLink>
               <button onClick={handleLogout} className="mobile-logout-btn">
                 <span className="btn-icon"><LogOut size={18} /></span>
                 <span>Logout</span>

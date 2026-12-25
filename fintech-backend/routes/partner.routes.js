@@ -153,7 +153,7 @@ router.post(
             </div>
           </div>
         `,
-      });
+      }).catch((error) => console.error("Partner auto-reply error:", error.message));
 
       res.json({ success: true, message: "Partner enquiry sent successfully" });
     } catch (error) {

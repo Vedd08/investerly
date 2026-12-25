@@ -151,6 +151,34 @@
       "destination": "https://investerly.onrender.com/legacy-assets/css"
     },
     {
+      "source": "/css/:path*",
+      "destination": "https://investerly.onrender.com/legacy-assets/css/:path*"
+    },
+    {
+      "source": "/js/:path*",
+      "destination": "https://investerly.onrender.com/legacy-assets/js/:path*"
+    },
+    {
+      "source": "/images/:path*",
+      "destination": "https://investerly.onrender.com/legacy-assets/images/:path*"
+    },
+    {
+      "source": "/ionicfonts/:path*",
+      "destination": "https://investerly.onrender.com/legacy-assets/ionicfonts/:path*"
+    },
+    {
+      "source": "/assets/js/:path*",
+      "destination": "https://investerly.onrender.com/legacy-assets/assets/js/:path*"
+    },
+    {
+      "source": "/contact_mail.php",
+      "destination": "https://investerly.onrender.com/legacy-assets/contact_mail.php"
+    },
+    {
+      "source": "/contact_insert.php",
+      "destination": "https://investerly.onrender.com/legacy-assets/contact_insert.php"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

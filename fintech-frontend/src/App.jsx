@@ -14,6 +14,9 @@ import ServiceDetail from "./pages/ServiceDetail";
 import Tools from "./pages/Tools";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
+import NotFound from "./pages/NotFound";
 import ProposalGenerator from "./pages/ProposalGenerator";
 import ProposalViewer from "./pages/ProposalViewer";
 import Dashboard from "./pages/Dashboard";
@@ -208,6 +211,15 @@ function App() {
         {/* Auth Pages WITHOUT Navbar (Standalone) */}
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
+
+        <Route path="*" element={
+          <>
+            <Navbar />
+            <NotFound />
+          </>
+        } />
       </Routes>
     </BrowserRouter>
     </AuthProvider>

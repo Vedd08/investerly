@@ -1,4 +1,3 @@
-import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { MessageSquare, LogOut, Users } from 'lucide-react';
 import logo1 from '../assets/logo1.svg';

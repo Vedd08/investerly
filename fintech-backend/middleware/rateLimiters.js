@@ -27,6 +27,14 @@ const loginLimiter = createLimiter({
 });
 const redvisionLoginLimiter = createLimiter({ limit: 10, keyGenerator: byIpAndField('username') });
 
+// Used after `protect`, so it counts per account
+const reportLimiter = createLimiter({ limit: 50, keyGenerator: (req) => String(req.user.id) });
+
+// Per account whatever the IP, so nobody's inbox can be flooded
+const forgotPasswordLimiter = createLimiter({ limit: 3, keyGenerator: (req) => normalized(req, 'email') });
+const forgotPasswordIpLimiter = createLimiter({ limit: 20 });
+const resetPasswordLimiter = createLimiter({ limit: 20 });
+
 // OTP limits deliberately ignore the IP: rotating IPs must not allow more
 // messages to, or more guesses for, the same account.
 const otpSendLimiter = createLimiter({ limit: 5, keyGenerator: (req) => normalized(req, 'username') });
@@ -43,6 +51,10 @@ module.exports = {
   registerLimiter,
   loginLimiter,
   redvisionLoginLimiter,
+  reportLimiter,
+  forgotPasswordLimiter,
+  forgotPasswordIpLimiter,
+  resetPasswordLimiter,
   otpSendLimiter,
   otpVerifyLimiter,
   createFormLimiter,

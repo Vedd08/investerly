@@ -5,6 +5,8 @@ import { FileText, LayoutDashboard, ArrowRight, Calculator, Globe } from 'lucide
 import gsap from 'gsap';
 import '../styles/welcome.css';
 
+const ADMIN_URL = import.meta.env.VITE_ADMIN_URL;
+
 const Welcome = () => {
   const { user, loading } = useContext(AuthContext);
   const navigate = useNavigate();
@@ -97,8 +99,9 @@ const Welcome = () => {
             </div>
           </Link>
 
-          {/* External Action: Admin Dashboard */}
-          <a href="https://investerly.in/login.php" target="_blank" rel="noopener noreferrer" className="welcome-card">
+          {/* External Action: Admin Dashboard (admins only, once its address is configured) */}
+          {ADMIN_URL && user.role === 'admin' && (
+          <a href={ADMIN_URL} target="_blank" rel="noopener noreferrer" className="welcome-card">
             <div className="card-icon">
               <Globe size={40} color="#10b981" />
             </div>
@@ -110,6 +113,7 @@ const Welcome = () => {
               Go to Admin <ArrowRight size={18} />
             </div>
           </a>
+          )}
         </div>
       </div>
     </div>

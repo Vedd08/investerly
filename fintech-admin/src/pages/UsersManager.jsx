@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import api from '../utils/api';
-import { Edit2, Trash2, X, Users, Eye } from 'lucide-react';
+import { Edit2, Trash2, X, Eye } from 'lucide-react';
 
 const API_URL = '/users';
 
@@ -18,10 +18,6 @@ const UsersManager = () => {
     contactNumber: ''
   });
 
-  useEffect(() => {
-    fetchUsers();
-  }, []);
-
   const fetchUsers = async () => {
     try {
       const response = await api.get(API_URL);
@@ -32,6 +28,12 @@ const UsersManager = () => {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    // State is only set after the request finishes
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchUsers();
+  }, []);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;

@@ -1,0 +1,9 @@
+User-agent: *
+Disallow: /api/
+Disallow: /dashboard
+Disallow: /welcome
+Disallow: /proposal-generator
+Disallow: /proposal-viewer
+Disallow: /reset-password
+
+Sitemap: https://www.investerly.in/sitemap.xml

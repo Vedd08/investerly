@@ -33,6 +33,11 @@ const userSchema = new mongoose.Schema({
     enum: ['user', 'admin'],
     default: 'user',
   },
+  // Only a hash of the emailed reset token is stored
+  resetTokenHash: { type: String, select: false },
+  resetTokenExpires: { type: Date, select: false },
+  // Sessions started before this moment are no longer valid
+  passwordChangedAt: { type: Date },
   createdAt: {
     type: Date,
     default: Date.now,

@@ -267,6 +267,10 @@ const Login = () => {
                 </div>
               </div>
               
+              <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '20px' }}>
+                <Link to="/forgot-password" style={{ fontSize: '14px', color: '#888', textDecoration: 'none' }}>Forgot Password?</Link>
+              </div>
+
               <button type="submit" className="btn-premium" disabled={isSubmitting}>
                 {isSubmitting ? <Loader2 className="spinner" size={20} /> : "Sign In"}
               </button>

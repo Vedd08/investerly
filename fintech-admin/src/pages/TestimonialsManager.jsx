@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import api from '../utils/api';
 import { Plus, Edit2, Trash2, X, Video, Image as ImageIcon, FileText } from 'lucide-react';
 
@@ -18,10 +18,6 @@ const TestimonialsManager = () => {
     status: 'active'
   });
 
-  useEffect(() => {
-    fetchTestimonials();
-  }, []);
-
   const fetchTestimonials = async () => {
     try {
       const response = await api.get(API_URL);
@@ -32,6 +28,12 @@ const TestimonialsManager = () => {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    // State is only set after the request finishes
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchTestimonials();
+  }, []);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;

@@ -17,7 +17,6 @@ const InstagramIcon = ({ size = 24 }) => (
   </svg>
 );
 
-import heroAnim from "../assets/lotties/hero.json";
 import "../styles/home.css";
 
 // Import bank logos
@@ -52,7 +51,17 @@ const Home = () => {
   const [isPaused, setIsPaused] = useState(false);
   const [testimonials, setTestimonials] = useState([]);
   const [loadingTestimonials, setLoadingTestimonials] = useState(true);
+  const [heroAnim, setHeroAnim] = useState(null);
   const dotCount = 5; // Number of dots
+
+  // Large, so it is loaded separately instead of delaying the whole site
+  useEffect(() => {
+    let cancelled = false;
+    import("../assets/lotties/hero.json")
+      .then((module) => { if (!cancelled) setHeroAnim(module.default); })
+      .catch((error) => console.error("Hero animation failed to load:", error.message));
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
     const fetchTestimonials = async () => {
@@ -412,11 +421,15 @@ const Home = () => {
             {/* Right Visual */}
             <div className="hero-visual">
               <div className="visual-wrapper">
-                <Lottie 
-                  animationData={heroAnim} 
-                  loop={true}
-                  className="hero-lottie"
-                />
+                {heroAnim ? (
+                  <Lottie 
+                    animationData={heroAnim} 
+                    loop={true}
+                    className="hero-lottie"
+                  />
+                ) : (
+                  <div className="hero-lottie" style={{ aspectRatio: "2000 / 2000" }} />
+                )}
                 <div className="visual-glow"></div>
               </div>
             </div>

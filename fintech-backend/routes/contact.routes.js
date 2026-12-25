@@ -122,7 +122,7 @@ router.post(
             </div>
           </div>
         `,
-      });
+      }).catch((error) => console.error("Contact auto-reply error:", error.message));
 
       res.json({ success: true, message: "Message sent successfully" });
     } catch (error) {

@@ -16,7 +16,12 @@ const getSessionUser = async (req) => {
 
   // The role is always read from the database, never from the token, so a
   // demoted or deleted user loses access immediately.
-  return User.findById(decoded.id).select('-password');
+  const user = await User.findById(decoded.id).select('-password');
+  // `iat` has whole-second precision
+  if (user?.passwordChangedAt && decoded.iat < Math.floor(user.passwordChangedAt.getTime() / 1000)) {
+    return null;
+  }
+  return user;
 };
 
 const protect = async (req, res, next) => {
