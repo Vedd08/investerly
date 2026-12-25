@@ -2,9 +2,9 @@
 
 | Folder | What it is | Hosting |
 |---|---|---|
-| `fintech-frontend` | Public website (React, Vite) | Vercel |
-| `fintech-admin` | Admin panel (React, Vite) | Vercel, separate project |
-| `fintech-backend` | API (Node 24, Express, MongoDB) | Vercel, separate project |
+| `fintech-frontend` | Public website (React, Vite) | Vercel project `investerly-web` |
+| `fintech-admin` | Admin panel (React, Vite) | Vercel project `investerly-admin` |
+| `fintech-backend` | API (Node 24, Express, MongoDB) | Vercel project `investerly-api` |
 
 ## Run locally
 
