@@ -33,7 +33,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://investerly.onrender.com/api/:path*"
+      "destination": "https://investerly-api.vercel.app/api/:path*"
     },
     {
       "source": "/(.*)",

@@ -56,127 +56,127 @@
           "value": "portal.investerly.in"
         }
       ],
-      "destination": "https://investerly.onrender.com/legacy-proxy/:path*"
+      "destination": "https://investerly-api.vercel.app/legacy-proxy/:path*"
     },
     {
       "source": "/api/:path*",
-      "destination": "https://investerly.onrender.com/api/:path*"
+      "destination": "https://investerly-api.vercel.app/api/:path*"
     },
     {
       "source": "/login.php",
-      "destination": "https://investerly.onrender.com/legacy-login"
+      "destination": "https://investerly-api.vercel.app/legacy-login"
     },
     {
       "source": "/captcha_code.php",
-      "destination": "https://investerly.onrender.com/legacy-assets/captcha_code.php"
+      "destination": "https://investerly-api.vercel.app/legacy-assets/captcha_code.php"
     },
     {
       "source": "/animations.css",
-      "destination": "https://investerly.onrender.com/legacy-assets/animations.css"
+      "destination": "https://investerly-api.vercel.app/legacy-assets/animations.css"
     },
     {
       "source": "/fontawesome-all.min.css",
-      "destination": "https://investerly.onrender.com/legacy-assets/fontawesome-all.min.css"
+      "destination": "https://investerly-api.vercel.app/legacy-assets/fontawesome-all.min.css"
     },
     {
       "source": "/jquery-ui.css",
-      "destination": "https://investerly.onrender.com/legacy-assets/jquery-ui.css"
+      "destination": "https://investerly-api.vercel.app/legacy-assets/jquery-ui.css"
     },
     {
       "source": "/owl.carousel.min.css",
-      "destination": "https://investerly.onrender.com/legacy-assets/owl.carousel.min.css"
+      "destination": "https://investerly-api.vercel.app/legacy-assets/owl.carousel.min.css"
     },
     {
       "source": "/owl.theme.default.min.css",
-      "destination": "https://investerly.onrender.com/legacy-assets/owl.theme.default.min.css"
+      "destination": "https://investerly-api.vercel.app/legacy-assets/owl.theme.default.min.css"
     },
     {
       "source": "/style.css",
-      "destination": "https://investerly.onrender.com/legacy-assets/style.css"
+      "destination": "https://investerly-api.vercel.app/legacy-assets/style.css"
     },
     {
       "source": "/jquery.min.js",
-      "destination": "https://investerly.onrender.com/legacy-assets/jquery.min.js"
+      "destination": "https://investerly-api.vercel.app/legacy-assets/jquery.min.js"
     },
     {
       "source": "/popper.min.js",
-      "destination": "https://investerly.onrender.com/legacy-assets/popper.min.js"
+      "destination": "https://investerly-api.vercel.app/legacy-assets/popper.min.js"
     },
     {
       "source": "/bootstrap.min.js",
-      "destination": "https://investerly.onrender.com/legacy-assets/bootstrap.min.js"
+      "destination": "https://investerly-api.vercel.app/legacy-assets/bootstrap.min.js"
     },
     {
       "source": "/aes.js",
-      "destination": "https://investerly.onrender.com/legacy-assets/aes.js"
+      "destination": "https://investerly-api.vercel.app/legacy-assets/aes.js"
     },
     {
       "source": "/login_script.js",
-      "destination": "https://investerly.onrender.com/legacy-assets/login_script.js"
+      "destination": "https://investerly-api.vercel.app/legacy-assets/login_script.js"
     },
     {
       "source": "/formValidation.js",
-      "destination": "https://investerly.onrender.com/legacy-assets/formValidation.js"
+      "destination": "https://investerly-api.vercel.app/legacy-assets/formValidation.js"
     },
     {
       "source": "/ajaxCore.js",
-      "destination": "https://investerly.onrender.com/legacy-assets/ajaxCore.js"
+      "destination": "https://investerly-api.vercel.app/legacy-assets/ajaxCore.js"
     },
     {
       "source": "/login.js",
-      "destination": "https://investerly.onrender.com/legacy-assets/login.js"
+      "destination": "https://investerly-api.vercel.app/legacy-assets/login.js"
     },
     {
       "source": "/logo.png",
-      "destination": "https://investerly.onrender.com/legacy-assets/logo.png"
+      "destination": "https://investerly-api.vercel.app/legacy-assets/logo.png"
     },
     {
       "source": "/amfi.png",
-      "destination": "https://investerly.onrender.com/legacy-assets/amfi.png"
+      "destination": "https://investerly-api.vercel.app/legacy-assets/amfi.png"
     },
     {
       "source": "/mutualfund.png",
-      "destination": "https://investerly.onrender.com/legacy-assets/mutualfund.png"
+      "destination": "https://investerly-api.vercel.app/legacy-assets/mutualfund.png"
     },
     {
       "source": "/chart-loader.js",
-      "destination": "https://investerly.onrender.com/legacy-assets/chart-loader.js"
+      "destination": "https://investerly-api.vercel.app/legacy-assets/chart-loader.js"
     },
     {
       "source": "/customscript.js",
-      "destination": "https://investerly.onrender.com/legacy-assets/customscript.js"
+      "destination": "https://investerly-api.vercel.app/legacy-assets/customscript.js"
     },
     {
       "source": "/css",
-      "destination": "https://investerly.onrender.com/legacy-assets/css"
+      "destination": "https://investerly-api.vercel.app/legacy-assets/css"
     },
     {
       "source": "/css/:path*",
-      "destination": "https://investerly.onrender.com/legacy-assets/css/:path*"
+      "destination": "https://investerly-api.vercel.app/legacy-assets/css/:path*"
     },
     {
       "source": "/js/:path*",
-      "destination": "https://investerly.onrender.com/legacy-assets/js/:path*"
+      "destination": "https://investerly-api.vercel.app/legacy-assets/js/:path*"
     },
     {
       "source": "/images/:path*",
-      "destination": "https://investerly.onrender.com/legacy-assets/images/:path*"
+      "destination": "https://investerly-api.vercel.app/legacy-assets/images/:path*"
     },
     {
       "source": "/ionicfonts/:path*",
-      "destination": "https://investerly.onrender.com/legacy-assets/ionicfonts/:path*"
+      "destination": "https://investerly-api.vercel.app/legacy-assets/ionicfonts/:path*"
     },
     {
       "source": "/assets/js/:path*",
-      "destination": "https://investerly.onrender.com/legacy-assets/assets/js/:path*"
+      "destination": "https://investerly-api.vercel.app/legacy-assets/assets/js/:path*"
     },
     {
       "source": "/contact_mail.php",
-      "destination": "https://investerly.onrender.com/legacy-assets/contact_mail.php"
+      "destination": "https://investerly-api.vercel.app/legacy-assets/contact_mail.php"
     },
     {
       "source": "/contact_insert.php",
-      "destination": "https://investerly.onrender.com/legacy-assets/contact_insert.php"
+      "destination": "https://investerly-api.vercel.app/legacy-assets/contact_insert.php"
     },
     {
       "source": "/(.*)",

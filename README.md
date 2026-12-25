@@ -4,7 +4,7 @@
 |---|---|---|
 | `fintech-frontend` | Public website (React, Vite) | Vercel |
 | `fintech-admin` | Admin panel (React, Vite) | Vercel, separate project |
-| `fintech-backend` | API (Node 24, Express, MongoDB) | Render |
+| `fintech-backend` | API (Node 24, Express, MongoDB) | Vercel, separate project |
 
 ## Run locally
 
@@ -14,16 +14,19 @@ Copy each `.env.example` to `.env` and fill it in, then in each folder run
 
 ## Deploy
 
-**Backend (Render):** root directory `fintech-backend`, build `npm ci`, start
-`npm start`. Set the variables from `fintech-backend/.env.example` with
-`NODE_ENV=production`. The free plan blocks SMTP, so emails need a paid plan.
+**Backend (Vercel):** root directory `fintech-backend`, preset Express. Set the
+variables from `fintech-backend/.env.example` (Vercel sets `NODE_ENV` itself).
+Redeploy after changing them. Vercel has no fixed IP address, so the database
+must accept connections from anywhere: use a long random password. Any other
+Node host also works, with `npm ci` and `npm start`; it must allow outgoing
+SMTP for the emails.
 
 **Website and admin (Vercel):** root directory `fintech-frontend` or
 `fintech-admin`, build `npm run build`, output `dist`. The website also needs
 `VITE_TURNSTILE_SITE_KEY`. `VITE_` values are fixed at build time: redeploy
 after changing them.
 
-Both `vercel.json` files forward `/api` to `https://investerly.onrender.com`.
+Both `vercel.json` files forward `/api` to `https://investerly-api.vercel.app`.
 Change that address there if the backend moves.
 
 ## Make someone an admin
